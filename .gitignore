@@ -1,5 +1,25 @@
+# Python
+*.pyc
+*~
+__pycache__
+
+# Env
+.env
+venv/
 .venv
-__pycache__/
-.DS_Store
+
+# Visual Studio
 .vscode/
+.history/
+*.code-workspace
+
 *.sqlite3
+
+# Static folder at project root
+/static/
+
+# macOS
+._*
+.DS_Store
+.fseventsd
+.Spotlight-V100
