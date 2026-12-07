@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Counter Billing</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-dark bg-dark px-4 mb-4">
+  <a class="navbar-brand" href="{% url 'pos' %}">Store Billing</a>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-light btn-sm" href="{% url 'sales_report' %}">Sales Reports</a>
+    <a class="btn btn-outline-warning btn-sm" href="/admin/">Manage Items</a>
+  </div>
+</nav>
+
+<div class="container-fluid px-4 pb-4">
+  <div class="row g-4">
+    <!-- Section 1 & Section 2: Catalog + Manual Item Entry -->
+    <div class="col-md-7">
+      <div class="card p-3">
+        <h5 class="mb-3">Catalog Items</h5>
+        <form method="get" class="d-flex gap-2 mb-3">
+          <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Search item by name..." aria-label="Search item by name" />
+          <button type="submit" class="btn btn-sm btn-secondary px-3">Search</button>
+          {% if query %}<a href="{% url 'pos' %}" class="btn btn-sm btn-outline-secondary">Reset</a>{% endif %}
+        </form>
+
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Price</th>
+              <!-- {% if products and products.0.gst_rate > 0 %}<th>GST %</th>{% endif %} -->
+              <th>GST %</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in products %}
+            <tr>
+              <td>{{ p.name }}</td>
+              <td>Rs. {{ p.price }}</td>
+              <!-- {% if p.gst_rate > 0 %}<td>{{ p.gst_rate }}%</td>{% endif %} -->
+              <td>{{ p.gst_rate }}%</td>
+              <td class="text-end">
+                <form method="post" class="d-inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="add" />
+                  <input type="hidden" name="product_id" value="{{ p.id }}" />
+                  <button type="submit" class="btn btn-sm btn-primary px-3">+ Add</button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-muted">No items found. Add products in Admin first.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+        <hr class="my-4" />
+        <h5 class="mb-3">Add Item Manually</h5>
+        <form method="post" class="row g-2 align-items-end">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add_custom" />
+          <div class="col-md-4">
+            <label for="id_custom_name" class="form-label small fw-semibold mb-1">Item Name</label>
+            <input id="id_custom_name" type="text" name="custom_name" class="form-control form-control-sm" placeholder="e.g. Whey Pouch" required />
+          </div>
+          <div class="col-md-2">
+            <label for="id_custom_price" class="form-label small fw-semibold mb-1">Price (Rs.)</label>
+            <input id="id_custom_price" type="number" name="custom_price" step="0.01" min="0.01" class="form-control form-control-sm" placeholder="0.00" required />
+          </div>
+          <div class="col-md-2">
+            <label for="id_custom_gst" class="form-label small fw-semibold mb-1">GST %</label>
+            <input id="id_custom_gst" type="number" name="custom_gst" step="0.01" min="0" max="100" value="0.00" class="form-control form-control-sm" />
+          </div>
+          <div class="col-md-2">
+            <label for="id_custom_qty" class="form-label small fw-semibold mb-1">Qty</label>
+            <input id="id_custom_qty" type="number" name="custom_qty" min="1" value="1" class="form-control form-control-sm" required />
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1 d-block">&nbsp;</label>
+            <button type="submit" class="btn btn-sm btn-primary px-3 w-100">+ Add</button>
+          </div>
+        </form>
+        
+      </div>
+    </div>
+
+    <!-- Section 3: Current Bill -->
+    <div class="col-md-5">
+      <div class="card p-3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0">Current Bill</h5>
+          {% if cart_items %}
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="clear" />
+            <button type="submit" class="btn btn-sm btn-outline-danger">Clear</button>
+          </form>
+          {% endif %}
+        </div>
+
+        {% if cart_items %}
+        <table class="table table-sm align-middle">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th style="width: 110px;">Qty</th>
+              <th class="text-end">Total</th>
+              <th class="text-end">Remove</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in cart_items %}
+            <tr>
+              <td>{{ row.name }}</td>
+              <td>
+                {% if row.kind == "product" %}
+                <form method="post" class="d-flex gap-1">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="update_qty" />
+                  <input type="hidden" name="product_id" value="{{ row.product_id }}" />
+                  <input type="number" name="quantity" value="{{ row.quantity }}" min="0" class="form-control form-control-sm" aria-label="Quantity" />
+                  <button type="submit" class="btn btn-sm btn-outline-primary">OK</button>
+                </form>
+                {% else %}
+                <span>{{ row.quantity }}</span>
+                {% endif %}
+              </td>
+              <td class="text-end">Rs. {{ row.line_total }}</td>
+              <td class="text-end">
+                {% if row.kind == "product" %}
+                <form method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="remove" />
+                  <input type="hidden" name="product_id" value="{{ row.product_id }}" />
+                  <button type="submit" class="btn btn-sm btn-link text-danger p-0 text-decoration-none">x</button>
+                </form>
+                {% else %}
+                <form method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="remove_custom" />
+                  <input type="hidden" name="custom_id" value="{{ row.custom_id }}" />
+                  <button type="submit" class="btn btn-sm btn-link text-danger p-0 text-decoration-none">x</button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+        <hr />
+        <div class="d-flex justify-content-between"><span>Subtotal</span><span>Rs. {{ subtotal }}</span></div>
+        {% if total_gst > 0 %}
+        <div class="d-flex justify-content-between"><span>GST</span><span>Rs. {{ total_gst }}</span></div>
+        {% endif %}
+        <div class="d-flex justify-content-between fw-bold fs-5 mt-2">
+          <span>Grand Total</span>
+          <span>Rs. {{ grand_total }}</span>
+        </div>
+
+        <form method="post" class="mt-3">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="checkout" />
+          <div class="row g-2 mb-3">
+            <div class="col-md-7">
+              <label for="id_customer_name" class="form-label small fw-semibold mb-1">Customer Name (Optional)</label>
+              <input id="id_customer_name" type="text" name="customer_name" class="form-control form-control-sm" placeholder="Enter customer name..." />
+            </div>
+            <div class="col-md-5">
+              <label for="id_payment_mode" class="form-label small fw-semibold mb-1">Payment Mode</label>
+              <select id="id_payment_mode" name="payment_mode" class="form-select form-select-sm">
+                <option value="UPI" selected>UPI</option>
+                <option value="Cash">Cash</option>
+                <option value="Card">Card</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-success w-100 py-2">Checkout &amp; Print Bill</button>
+        </form>
+
+        {% else %}
+        <p class="text-muted mb-0">Cart is empty. Select items on the left to start a bill.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,516 @@
+<!-- BILL TYPE 1 -->
+
+
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Receipt #{{ bill.id }}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 12px;
+      line-height: 1.35;
+      color: #000;
+      width: 72mm;
+      margin: 16px auto;
+      padding: 0;
+    }
+    .center { text-align: center; }
+    .shop-name { font-size: 15px; font-weight: bold; margin-bottom: 2px; }
+    .muted { font-size: 11px; }
+    .hr {
+      border-top: 1px dashed #000;
+      margin: 8px 0;
+    }
+    .hr-solid {
+      border-top: 1px solid #000;
+      margin: 8px 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 3px 0;
+      vertical-align: top;
+      font-size: 11.5px;
+    }
+    th {
+      border-bottom: 1px solid #000;
+      padding-bottom: 4px;
+    }
+    .col-item { width: 44%; text-align: left; word-break: break-word; }
+    .col-qty { width: 14%; text-align: right; }
+    .col-rate { width: 20%; text-align: right; }
+    .col-amt { width: 22%; text-align: right; }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      margin: 3px 0;
+      font-size: 12px;
+    }
+    .grand-total {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: bold;
+      margin-top: 4px;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-family: Arial, sans-serif;
+    }
+    .actions button, .actions a {
+      flex: 1;
+      text-align: center;
+      padding: 6px 8px;
+      font-size: 12px;
+      text-decoration: none;
+      border: 1px solid #333;
+      background: #f5f5f5;
+      color: #000;
+      cursor: pointer;
+    }
+    .actions button.primary {
+      background: #198754;
+      border-color: #198754;
+      color: #fff;
+    }
+
+    @page {
+      size: 80mm auto;
+      margin: 2mm;
+    }
+    @media print {
+      .actions { display: none !important; }
+      body {
+        width: 100%;
+        max-width: 76mm;
+        margin: 0;
+        padding: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="actions">
+    <button type="button" class="primary" onclick="window.print()">Print Receipt</button>
+    <a href="{% url 'pos' %}">New Bill</a>
+  </div>
+
+  <div class="center">
+    <div class="shop-name">HEALTH &amp; SUPPLEMENTS</div>
+    <div class="muted">Retail Counter Copy</div>
+    <div class="muted">Bill #{{ bill.id }} | {{ bill.created_at|date:"d/m/y h:i A" }}</div>
+    {% if bill.customer_name %}
+    <div class="muted">Customer: {{ bill.customer_name }}</div>
+    {% endif %}
+  </div>
+
+  <div class="hr"></div>
+
+  <table>
+    <thead>
+      <tr>
+        <th class="col-item">Item</th>
+        <th class="col-qty">Qty</th>
+        <th class="col-rate">Rate</th>
+        <th class="col-amt">Amt</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for entry in receipt_items %}
+      {% with item=entry.item %}
+      <tr>
+        <td class="col-item">
+          {{ item.product_name }}
+          {% if show_gst %}
+          <div class="muted">GST Rate: {{ item.gst_rate }}%</div>
+          <div class="muted">GST Amt: Rs. {{ entry.gst_amount }}</div>
+          {% endif %}
+        </td>
+        <td class="col-qty">{{ item.quantity }}</td>
+        <td class="col-rate">{{ item.unit_price }}</td>
+        <td class="col-amt">{{ item.line_total }}</td>
+      </tr>
+      {% endwith %}
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="hr"></div>
+
+  <div class="summary-row">
+    <span>Subtotal</span>
+    <span>Rs. {{ bill.subtotal }}</span>
+  </div>
+  {% if show_gst %}
+  <div class="summary-row">
+    <span>Total GST</span>
+    <span>Rs. {{ bill.total_gst }}</span>
+  </div>
+  {% endif %}
+  <div class="hr-solid"></div>
+  <div class="grand-total">
+    <span>TOTAL</span>
+    <span>Rs. {{ bill.grand_total }}</span>
+  </div>
+
+  <div class="hr"></div>
+  <div class="center muted">Thank you! Visit again.</div>
+</body>
+</html> -->
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{ bill.formatted_invoice_no }}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #000;
+      background: #fff;
+      width: 76mm;
+      margin: 16px auto;
+      padding: 0;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .actions button, .actions a {
+      flex: 1;
+      text-align: center;
+      padding: 6px 8px;
+      font-size: 12px;
+      text-decoration: none;
+      border: 1px solid #333;
+      background: #f5f5f5;
+      color: #000;
+      cursor: pointer;
+    }
+    .actions button.primary {
+      background: #198754;
+      border-color: #198754;
+      color: #fff;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .store-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+    .gst-badge {
+      font-size: 10px;
+      font-weight: 700;
+      border: 1px solid #000;
+      padding: 1px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .store-sub {
+      font-size: 10.5px;
+      color: #333;
+      margin-top: 3px;
+    }
+    .divider {
+      border-top: 1px solid #ccc;
+      margin: 8px 0;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      margin: 4px 0;
+      font-size: 11.5px;
+    }
+    .meta-label {
+      color: #444;
+    }
+    .meta-value {
+      font-weight: 700;
+    }
+    .customer-line {
+      margin-top: 6px;
+      font-size: 12px;
+    }
+    .customer-line strong {
+      font-weight: 700;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+    }
+    th {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 0;
+      border-bottom: 1px solid #ccc;
+    }
+    td {
+      font-size: 11.5px;
+      padding: 6px 0;
+      border-bottom: 1px solid #eee;
+      vertical-align: top;
+    }
+    .col-prod { width: 46%; text-align: left; word-break: break-word; }
+    .col-qty  { width: 12%; text-align: center; }
+    .col-rate { width: 20%; text-align: right; }
+    .col-amt  { width: 22%; text-align: right; }
+
+    tr.total-row td {
+      font-weight: 700;
+      border-top: 1px solid #000;
+      border-bottom: 1px solid #ccc;
+      padding-top: 6px;
+      padding-bottom: 6px;
+    }
+
+    .tax-section {
+      margin-top: 6px;
+    }
+    .tax-row {
+      display: flex;
+      justify-content: space-between;
+      margin: 4px 0;
+      font-size: 11.5px;
+    }
+    .tax-row span:last-child {
+      font-weight: 600;
+    }
+
+    .grand-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .payment-line {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #333;
+    }
+    .footer-thanks {
+      text-align: center;
+      font-weight: 700;
+      font-size: 12px;
+      margin-top: 10px;
+    }
+
+    @page {
+      size: 80mm auto;
+      margin: 2mm;
+    }
+    @media print {
+      .actions { display: none !important; }
+      body {
+        width: 100%;
+        max-width: 76mm;
+        margin: 0;
+        padding: 0;
+      }
+    }
+  </style>
+
+  <!-- <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 12px;
+      line-height: 1.35;
+      color: #000;
+      width: 72mm;
+      margin: 16px auto;
+      padding: 0;
+    }
+    .center { text-align: center; }
+    .shop-name { font-size: 15px; font-weight: bold; margin-bottom: 2px; }
+    .muted { font-size: 11px; }
+    .hr {
+      border-top: 1px dashed #000;
+      margin: 8px 0;
+    }
+    .hr-solid {
+      border-top: 1px solid #000;
+      margin: 8px 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 3px 0;
+      vertical-align: top;
+      font-size: 11.5px;
+    }
+    th {
+      border-bottom: 1px solid #000;
+      padding-bottom: 4px;
+    }
+    .col-item { width: 44%; text-align: left; word-break: break-word; }
+    .col-qty { width: 14%; text-align: right; }
+    .col-rate { width: 20%; text-align: right; }
+    .col-amt { width: 22%; text-align: right; }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      margin: 3px 0;
+      font-size: 12px;
+    }
+    .grand-total {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: bold;
+      margin-top: 4px;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-family: Arial, sans-serif;
+    }
+    .actions button, .actions a {
+      flex: 1;
+      text-align: center;
+      padding: 6px 8px;
+      font-size: 12px;
+      text-decoration: none;
+      border: 1px solid #333;
+      background: #f5f5f5;
+      color: #000;
+      cursor: pointer;
+    }
+    .actions button.primary {
+      background: #198754;
+      border-color: #198754;
+      color: #fff;
+    }
+
+    @page {
+      size: 80mm auto;
+      margin: 2mm;
+    }
+    @media print {
+      .actions { display: none !important; }
+      body {
+        width: 100%;
+        max-width: 76mm;
+        margin: 0;
+        padding: 0;
+      }
+    }
+  </style> -->
+  
+</head>
+
+<body>
+  <div class="actions">
+    <button type="button" class="primary" onclick="window.print()">Print Bill</button>
+    <a href="{% url 'pos' %}">New Bill</a>
+  </div>
+
+  <!-- Store Header -->
+  <div class="header-top">
+    <div class="store-title">{{ store_name }}</div>
+    {% if show_gst %}<span class="gst-badge">GST Invoice</span>{% endif %}
+  </div>
+  <div class="store-sub">{{ store_subtitle }}</div>
+
+  <div class="divider"></div>
+
+  <!-- Invoice Metadata -->
+  <div class="meta-row">
+    <span class="meta-label">Invoice No.</span>
+    <span class="meta-value">{{ bill.formatted_invoice_no }}</span>
+  </div>
+  <div class="meta-row">
+    <span class="meta-label">Date</span>
+    <span class="meta-value">{{ bill.created_at|date:"d-m-Y" }}</span>
+  </div>
+  {% if bill.customer_name %}
+  <div class="customer-line"><strong>Customer:</strong> {{ bill.customer_name }}</div>
+  {% endif %}
+
+  <!-- Product Table -->
+  <table>
+    <thead>
+      <tr>
+        <th class="col-prod">Product</th>
+        <th class="col-qty">Qty</th>
+        <th class="col-rate">Rate</th>
+        <th class="col-amt">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for entry in receipt_items %}
+      {% with item=entry.item %}
+      <tr>
+        <td class="col-prod">{{ item.product_name }}</td>
+        <td class="col-qty">{{ item.quantity }}</td>
+        <td class="col-rate">&#8377;{{ item.unit_price|floatformat:"-2" }}</td>
+        <td class="col-amt">&#8377;{{ entry.line_base|floatformat:"-2" }}</td>
+      </tr>
+      {% endwith %}
+      {% endfor %}
+      <tr class="total-row">
+        <td class="col-prod">Total</td>
+        <td class="col-qty">{{ total_qty }}</td>
+        <td class="col-rate"></td>
+        <td class="col-amt">&#8377;{{ bill.subtotal|floatformat:"-2" }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- Taxable & GST Breakdown -->
+  {% if show_gst %}
+  <div class="tax-section">
+    <div class="tax-row">
+      <span>Taxable amount</span>
+      <span>&#8377;{{ bill.subtotal|floatformat:"-2" }}</span>
+    </div>
+    {% for grp in tax_groups %}
+    <div class="tax-row">
+      <span>CGST @ {{ grp.half_rate }}%</span>
+      <span>&#8377;{{ grp.cgst|floatformat:"-2" }}</span>
+    </div>
+    <div class="tax-row">
+      <span>SGST @ {{ grp.half_rate }}%</span>
+      <span>&#8377;{{ grp.sgst|floatformat:"-2" }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="divider"></div>
+
+  <!-- Grand Total & Payment -->
+  <div class="grand-row">
+    <span>Grand Total</span>
+    <span>&#8377;{{ bill.grand_total|floatformat:"-2" }}</span>
+  </div>
+  <div class="payment-line">Payment: {{ bill.payment_mode }}</div>
+
+  <div class="divider"></div>
+  <div class="footer-thanks">Thank you for shopping!</div>
+</body>
+</html>
